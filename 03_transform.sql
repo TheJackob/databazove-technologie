@@ -114,4 +114,80 @@ FROM silver.stg_movies m
     ) g ON g.movie_id = m.movie_id
 ORDER BY m.movie_id;
 
+-- DIM_DATE
+INSERT INTO gold.dim_date(
+    date_id,
+    rated_at,
+    day,
+    month,
+    year,
+    day_of_week,
+    day_name,
+    week,
+    month_name,
+    quarter
+)
+SELECT DISTINCT
+    TO_CHAR(r.rated_at, 'YYYYMMDD')::INT AS date_id,
+    r.rated_at::DATE AS rated_at,
+    EXTRACT(DAY FROM r.rated_at)::INT AS day,
+    EXTRACT(MONTH FROM r.rated_at)::INT AS month,
+    EXTRACT(YEAR FROM r.rated_at)::INT AS year,
+    EXTRACT(ISODOW FROM r.rated_at)::INT AS day_of_week,
+    TRIM(TO_CHAR(r.rated_at, 'Day')) AS day_name,
+    EXTRACT(WEEK FROM r.rated_at)::INT AS week,
+    TRIM(TO_CHAR(r.rated_at, 'Month')) AS month_name,
+    EXTRACT(QUARTER FROM r.rated_at)::INT AS quarter
+FROM silver.stg_ratings r
+WHERE r.rated_at IS NOT NULL
+ORDER BY date_id;
+
+-- DIM_TIME
+INSERT INTO gold.dim_time(
+    time_id,
+    rated_time,
+    hour,
+    minute,
+    second,
+    time_of_day
+)
+SELECT DISTINCT
+    TO_CHAR(r.rated_at, 'HH24MISS')::INT AS time_id,
+    r.rated_at::TIME(0) AS rated_time,
+    EXTRACT(HOUR FROM r.rated_at)::INT AS hour,
+    EXTRACT(MINUTE FROM r.rated_at)::INT AS minute,
+    EXTRACT(SECOND FROM r.rated_at)::INT AS second,
+    CASE 
+        WHEN EXTRACT(HOUR FROM r.rated_at) BETWEEN 6 AND 11 THEN 'Morning'
+        WHEN EXTRACT(HOUR FROM r.rated_at) BETWEEN 12 AND 17 THEN 'Afternoon'
+        WHEN EXTRACT(HOUR FROM r.rated_at) BETWEEN 18 AND 21 THEN 'Evening'
+        ELSE 'Night'
+    END AS time_of_day
+FROM silver.stg_ratings r
+WHERE r.rated_at IS NOT NULL
+ORDER BY time_id;
+
+-- FACT_RATING
+INSERT INTO gold.fact_rating(
+    rating_id,
+    user_id,
+    movie_id,
+    date_id,
+    time_id,
+    rating,
+    rating_count,
+    rating_percentage
+)
+SELECT 
+    r.rating_id,
+    r.user_id,
+    r.movie_id,
+    TO_CHAR(r.rated_at, 'YYYYMMDD')::INT AS date_id,
+    TO_CHAR(r.rated_at, 'HH24MISS')::INT AS time_id,
+    r.rating,
+    COUNT(*) OVER(PARTITION BY r.movie_id) AS rating_count,
+    ROUND((r.rating / 5.0) * 100)::INT AS rating_percentage
+FROM silver.stg_ratings r
+ORDER BY r.rating_id;
+
 COMMIT;

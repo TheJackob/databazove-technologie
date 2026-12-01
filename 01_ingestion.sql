@@ -1,4 +1,4 @@
--- Active: 1790162643151@@127.0.0.1@5432@movielens_elt@public
+-- Active: 1790162643151@@127.0.0.1@5432@movielens_dbt
 -- CREATE DATABASE MOVIELENS_ELT;
 
 \set ON_ERROR_STOP ON

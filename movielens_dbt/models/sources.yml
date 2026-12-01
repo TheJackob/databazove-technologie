@@ -1,0 +1,11 @@
+sources:
+  - name: bronze
+    schema: brzone
+    tables:
+      - name: ratings
+      - name: users
+      - name: movies
+      - name: age_group
+      - name: genres
+      - name: genres_movies
+      - name: occupations
